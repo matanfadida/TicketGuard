@@ -1,3 +1,4 @@
+using TicketGuard.Domain.Orders;
 using TicketGuard.Domain.Venues;
 
 namespace TicketGuard.Domain.Events;
@@ -44,6 +45,8 @@ public class Event
 
     public List<EventSectionPrice> SectionPrices { get; set; } = [];
     public List<EventSeat> Seats { get; set; } = [];
+
+    public List<Order> Orders{ get; set; } = [];
 
     /// <summary>
     /// Business rule: tickets can be sold only for a published event, after the sale opens,

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TicketGuard.Domain.Events;
+using TicketGuard.Domain.Orders;
+using TicketGuard.Domain.Tickets;
 using TicketGuard.Domain.Venues;
 
 namespace TicketGuard.Infrastructure.Persistence;
@@ -12,6 +14,8 @@ public class TicketGuardDbContext(DbContextOptions<TicketGuardDbContext> options
     public DbSet<Event> Events => Set<Event>();
     public DbSet<EventSectionPrice> EventSectionPrices => Set<EventSectionPrice>();
     public DbSet<EventSeat> EventSeats => Set<EventSeat>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
