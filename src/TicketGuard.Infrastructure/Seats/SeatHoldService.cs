@@ -33,9 +33,8 @@ public class SeatHoldService(TicketGuardDbContext db, TimeProvider timeProvider)
         // so two buyers can never both get the seat, even from different API servers.
         // A seat can be taken if it is Available, or Held by someone whose time ran out.
         var updatedRows = await db.EventSeats
-            .Where(s => s.EventId == eventId && s.SeatId == seatId &&
-                        (s.Status == EventSeatStatus.Available ||
-                         (s.Status == EventSeatStatus.Held && s.HeldUntil < now)))
+            .Where(s => s.EventId == eventId && s.SeatId == seatId)
+            .Where(EventSeat.IsAvailableAt(now))
             .ExecuteUpdateAsync(set => set
                 .SetProperty(s => s.Status, EventSeatStatus.Held)
                 .SetProperty(s => s.HeldByQueueEntryId, holderId)

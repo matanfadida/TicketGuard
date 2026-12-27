@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
 
         services.AddScoped<ISeatHoldService, SeatHoldService>();
+        services.AddScoped<IGetSeatService, GetSeatService>();
         services.AddHostedService<ExpiredHoldReleaser>();
 
         return services;

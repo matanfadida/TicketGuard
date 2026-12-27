@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TicketGuard.Domain.Venues;
 
 namespace TicketGuard.Domain.Events;
@@ -25,4 +26,13 @@ public class EventSeat
 
     public Event Event { get; set; } = null!;
     public Seat Seat { get; set; } = null!;
+
+    /// <summary>
+    /// The single definition of "available", used by both the seat list and the hold.
+    /// A seat is available if nobody holds it, or if the hold ran out but the background
+    /// cleanup has not released it yet. An Expression, so EF translates it to SQL.
+    /// </summary>
+    public static Expression<Func<EventSeat, bool>> IsAvailableAt(DateTimeOffset now) =>
+        s => s.Status == EventSeatStatus.Available ||
+             (s.Status == EventSeatStatus.Held && s.HeldUntil < now);
 }

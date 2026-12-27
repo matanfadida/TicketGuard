@@ -4,6 +4,7 @@
     <Project Path="src/TicketGuard.Application/TicketGuard.Application.csproj" />
     <Project Path="src/TicketGuard.Domain/TicketGuard.Domain.csproj" />
     <Project Path="src/TicketGuard.Infrastructure/TicketGuard.Infrastructure.csproj" />
+    <Project Path="src/TicketGuard.Mcp/TicketGuard.Mcp.csproj" Id="b7079a50-935f-4fe1-930f-9e2ddf292c4f" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TicketGuard.IntegrationTests/TicketGuard.IntegrationTests.csproj" />
