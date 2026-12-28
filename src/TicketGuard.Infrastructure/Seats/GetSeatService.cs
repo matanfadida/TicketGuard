@@ -18,12 +18,12 @@ public class GetSeatService(TicketGuardDbContext db, TimeProvider timeProvider) 
 
         if (evt is null)
         {
-            return Result<List<SeatsResult>>.Fail(ErrorType.NotFound, "Event not found");
+            return Result<List<SeatsResult>>.Fail(ErrorType.NotFound, "Event not found", 404);
         }
 
         if (!evt.IsOnSale(now))
         {
-            return Result<List<SeatsResult>>.Fail(ErrorType.Conflict, "Event is not on sale");
+            return Result<List<SeatsResult>>.Fail(ErrorType.Conflict, "Event is not on sale", 409);
         }
 
         var seats = await db.EventSeats

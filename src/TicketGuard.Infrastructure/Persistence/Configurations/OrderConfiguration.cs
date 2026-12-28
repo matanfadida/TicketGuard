@@ -20,7 +20,17 @@ namespace TicketGuard.Infrastructure.Persistence.Configurations
             builder.HasIndex(o => new { o.EventId, o.Email });
             builder.HasIndex(o => new { o.EventId, o.Phone });
 
+            builder.HasIndex(o => new { o.EventId, o.HolderId })
+            .IsUnique()
+            .HasFilter("[HolderId] IS NOT NULL AND [Status] IN ('Pending', 'Processing')");
+
+
             builder.HasMany(v => v.Tickets)
+                .WithOne(s => s.Order)
+                .HasForeignKey(s => s.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasMany(v => v.OrderSeats)
                 .WithOne(s => s.Order)
                 .HasForeignKey(s => s.OrderId)
                 .OnDelete(DeleteBehavior.Restrict);

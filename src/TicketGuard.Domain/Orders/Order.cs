@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using TicketGuard.Domain.Events;
 using TicketGuard.Domain.Tickets;
 
@@ -24,6 +25,8 @@ public class Order
     public required string Email { get; set; }
     public required string Phone { get; set; }
 
+    public Guid? HolderId { get; set; }
+
     /// <summary>Snapshot at order time: does not change if section prices change later.</summary>
     public decimal TotalPrice { get; set; }
 
@@ -33,4 +36,15 @@ public class Order
     public DateTimeOffset UpdatedAt { get; set; }
 
     public List<Ticket> Tickets { get; set; } = [];
+
+    public List<OrderSeat> OrderSeats { get; set; } = [];
+
+
+    public static Expression<Func<Order, bool>> IsPendingOrProcessing() =>
+        o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.Processing;
+
+    public static Expression<Func<Order, bool>> CountsTowardLimit() =>
+    o => o.Status == OrderStatus.Paid
+      || o.Status == OrderStatus.Pending
+      || o.Status == OrderStatus.Processing;
 }
