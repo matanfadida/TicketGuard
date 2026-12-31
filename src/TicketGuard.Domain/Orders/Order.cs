@@ -8,7 +8,7 @@ namespace TicketGuard.Domain.Orders;
 /// A purchase of one or more seats in one event, created when the buyer moves to payment.
 /// Tickets are added only after a successful payment.
 /// </summary>
-public class Order
+public class Order : IAuditable
 {
     public int Id { get; set; }
 

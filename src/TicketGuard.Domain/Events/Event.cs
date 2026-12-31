@@ -4,7 +4,7 @@ using TicketGuard.Domain.Venues;
 
 namespace TicketGuard.Domain.Events;
 
-public class Event
+public class Event : IAuditable
 {
     /// <summary>Sales close this long before the event starts.</summary>
     public static readonly TimeSpan SalesCloseBeforeStart = TimeSpan.FromMinutes(10);

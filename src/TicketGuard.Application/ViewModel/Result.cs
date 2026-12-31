@@ -4,7 +4,7 @@ using System.Text;
 
 namespace TicketGuard.Application.ViewModel
 {
-    public enum ErrorType { NotFound, Conflict, Validation }
+    public enum ErrorType { NotFound, Conflict, Validation, BadRequest, InternalServer }
 
     public record Error(ErrorType Type, string Message);
 

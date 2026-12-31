@@ -22,7 +22,7 @@ namespace TicketGuard.Infrastructure.Orders
 
             await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            foreach (var r in new[] { $"z:{eventId}:e:{email}", $"z:{eventId}:p:{phone}" }.Order(StringComparer.Ordinal))
+            foreach (var r in new[] { $"z:{eventId}:e:{email}", $"z:{eventId}:p:{phone}", $"z:{eventId}:h:{holderId}" }.Order(StringComparer.Ordinal))
                 await AcquireLockAsync(r, 5000, cancellationToken);
 
             var existingOrder = await db.Orders
@@ -42,7 +42,7 @@ namespace TicketGuard.Infrastructure.Orders
                     existingOrder.CreatedAt,
                     existingOrder.TotalPrice,
                     existingOrder.OrderSeats.Select(s => new SeatsResult(
-                    s.EventSeat.SeatId,
+                    (int)s.EventSeat.Id,
                     s.EventSeat.Seat.Section.Name,
                     s.EventSeat.Seat.Row,
                     s.EventSeat.Seat.Number,
@@ -101,7 +101,56 @@ namespace TicketGuard.Infrastructure.Orders
                 return Result<OrderCreationResult>.Fail(ErrorType.Conflict, "too many tickets requested");
             }
 
-            throw new NotImplementedException();
+            var seats = await db.EventSeats
+                .Where(s => requested.Contains(s.Id))
+                .Include(s => s.Seat).ThenInclude(s => s.Section)
+                .ToListAsync(cancellationToken);
+
+            var sectionPrices = await db.EventSectionPrices.Where(p => p.EventId == eventId && seats.Select(s => s.Seat.SectionId).Contains(p.SectionId)).ToDictionaryAsync(p => p.SectionId, cancellationToken: cancellationToken);
+
+            var missingPrice = seats.Where(s => !sectionPrices.ContainsKey(s.Seat.SectionId)).Select(s => s.Id).ToList();
+
+            if (seats.Count != requested.Count || missingPrice.Count > 0)
+            {
+                // Configuration error, not the client's fault: rollback happens via await using, the exception becomes 500.
+                throw new InvalidOperationException($"Missing seats or section price for event {eventId}. Seats without price: {string.Join(", ", missingPrice)}");
+            }
+
+            var orderSeats = seats.Select(s => new OrderSeat
+            {
+                EventSeatId = s.Id,
+                Price = sectionPrices[s.Seat.SectionId].Price,   // price snapshot
+            }).ToList();
+
+            var order = new Order
+            {
+                EventId = eventId,
+                Email = email,
+                Phone = phone,
+                HolderId = holderId,
+                Status = OrderStatus.Pending,
+                OrderSeats = orderSeats,
+                TotalPrice = orderSeats.Sum(os => os.Price),
+            };
+
+            db.Orders.Add(order);
+            await db.SaveChangesAsync(cancellationToken);   // CreatedAt/UpdatedAt are filled by the DbContext
+            await tx.CommitAsync(cancellationToken);         // releases the app locks
+
+            return Result<OrderCreationResult>.Ok(new OrderCreationResult(
+                order.Id,
+                order.Status,
+                order.Email,
+                order.Phone,
+                order.CreatedAt,
+                order.TotalPrice,
+                seats.Select(s => new SeatsResult(
+                    (int)s.Id,
+                    s.Seat.Section.Name,
+                    s.Seat.Row,
+                    s.Seat.Number,
+                    sectionPrices[s.Seat.SectionId].Price)).ToList()
+            ));
         }
 
         private async Task AcquireLockAsync(string resource, int lockTimeout, CancellationToken ct)

@@ -168,6 +168,9 @@ namespace TicketGuard.Infrastructure.Migrations
                     b.Property<int>("EventId")
                         .HasColumnType("int");
 
+                    b.Property<Guid?>("HolderId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -192,9 +195,41 @@ namespace TicketGuard.Infrastructure.Migrations
 
                     b.HasIndex("EventId", "Email");
 
+                    b.HasIndex("EventId", "HolderId")
+                        .IsUnique()
+                        .HasFilter("[HolderId] IS NOT NULL AND [Status] IN ('Pending', 'Processing')");
+
                     b.HasIndex("EventId", "Phone");
 
                     b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("TicketGuard.Domain.Orders.OrderSeat", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("EventSeatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventSeatId");
+
+                    b.HasIndex("OrderId", "EventSeatId")
+                        .IsUnique();
+
+                    b.ToTable("OrderSeats");
                 });
 
             modelBuilder.Entity("TicketGuard.Domain.Tickets.Ticket", b =>
@@ -390,6 +425,25 @@ namespace TicketGuard.Infrastructure.Migrations
                     b.Navigation("Event");
                 });
 
+            modelBuilder.Entity("TicketGuard.Domain.Orders.OrderSeat", b =>
+                {
+                    b.HasOne("TicketGuard.Domain.Events.EventSeat", "EventSeat")
+                        .WithMany()
+                        .HasForeignKey("EventSeatId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TicketGuard.Domain.Orders.Order", "Order")
+                        .WithMany("OrderSeats")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EventSeat");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("TicketGuard.Domain.Tickets.Ticket", b =>
                 {
                     b.HasOne("TicketGuard.Domain.Events.EventSeat", "EventSeat")
@@ -442,6 +496,8 @@ namespace TicketGuard.Infrastructure.Migrations
 
             modelBuilder.Entity("TicketGuard.Domain.Orders.Order", b =>
                 {
+                    b.Navigation("OrderSeats");
+
                     b.Navigation("Tickets");
                 });
 
